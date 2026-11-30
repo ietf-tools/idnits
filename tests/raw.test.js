@@ -137,8 +137,35 @@ describe('non-ASCII characters should follow draft-rswg-rfc7997bis', () => {
       expect(result).toContainError('NON_ASCII_CHARACTERS', ValidationComment)
     }
     const [result] = await validateContent(data)
-    expect(result.message).toContain('Document contains non-ASCII characters: (U+00A0, NO-BREAK SPACE) x1, ü (U+00FC, LATIN SMALL LETTER U WITH DIAERESIS) x2, ก (U+0E01, Thai letter) x1, — (U+2014, EM DASH) x1, ≤ (U+2264, LESS-THAN OR EQUAL TO) x1, 一 (U+4E00, CJK UNIFIED IDEOGRAPH-4E00) x1, 한 (U+D55C, HANGUL SYLLABLE HAN) x1, 😀 (U+1F600, symbol) x1.')
+    expect(result.message).toContain('Document contains non-ASCII characters: ü (U+00FC, LATIN SMALL LETTER U WITH DIAERESIS) x2, ก (U+0E01, Thai letter) x1, — (U+2014, EM DASH) x1, ≤ (U+2264, LESS-THAN OR EQUAL TO) x1, 一 (U+4E00, CJK UNIFIED IDEOGRAPH-4E00) x1, 한 (U+D55C, HANGUL SYLLABLE HAN) x1, 😀 (U+1F600, symbol) x1.')
     expect(result.refUrl).toBe('https://datatracker.ietf.org/doc/draft-rswg-rfc7997bis/#section-3')
+  })
+  test('the no-break space is not listed', async () => {
+    for (const type of ['txt', 'xml']) {
+      await expect(validateContent(await decode('<t>BCP\u00A014</t>'), { type })).resolves.toHaveLength(0)
+    }
+  })
+  test('in XML, names, contacts, addresses and references are not listed', async () => {
+    const xml = await decode(`<rfc>
+<front><title abbrev="SRv6\uFF0C6G">T</title>
+<author fullname="Jürgen Codère"><organization>Université</organization>
+<address><postal><city>Győr</city></postal></address></author></front>
+<middle><t>– “ab” ┌─┐ ˈæn</t></middle>
+<back><section><name>Contributors</name><contact fullname="Zoë"><organization>Øresund</organization></contact></section>
+<references><reference anchor="A"><front><author fullname="Göran"/></front></reference>
+<referencegroup anchor="B"><reference anchor="C"><front><title>Schönwälder</title></front></reference></referencegroup>
+</references></back></rfc>`)
+    for (const mode of ALL_MODES) {
+      const [result] = await validateContent(xml, { mode, type: 'xml' })
+      expect(result).toBeInstanceOf(ValidationComment)
+      // -> Only the characters of the title and the text: the fullwidth comma, dashes, quotes, box drawing and IPA
+      expect(result.message).toContain('Document contains non-ASCII characters: æ (U+00E6, LATIN SMALL LETTER AE) x1, ˈ (U+02C8, modifier letter) x1, – (U+2013, EN DASH) x1, “ (U+201C, LEFT DOUBLE QUOTATION MARK) x1, ” (U+201D, RIGHT DOUBLE QUOTATION MARK) x1, ─ (U+2500, BOX DRAWINGS LIGHT HORIZONTAL) x1, ┌ (U+250C, BOX DRAWINGS LIGHT DOWN AND RIGHT) x1, ┐ (U+2510, BOX DRAWINGS LIGHT DOWN AND LEFT) x1, ， (U+FF0C, punctuation) x1.')
+    }
+    // -> A document with only those has none
+    await expect(validateContent(xml.replace(/<title abbrev[^>]*>/, '<title>').replace(/<middle>.*<\/middle>/, ''), { type: 'xml' })).resolves.toHaveLength(0)
+    // -> Text documents still list them
+    const [txt] = await validateContent(await decode('Jürgen Codère'), { type: 'txt' })
+    expect(txt.message).toContain('ü (U+00FC')
   })
 })
 
