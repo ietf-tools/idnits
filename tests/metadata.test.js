@@ -420,7 +420,7 @@ describe('document should have valid date', () => {
       const doc = await parseDate('')
       await expect(validateDate(doc)).resolves.toContainError('MISSING_DATE_ELEMENT', ValidationComment)
       await expect(validateDate(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('MISSING_DATE_ELEMENT', ValidationComment)
-      await expect(validateDate(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('MISSING_DATE_ELEMENT', ValidationComment)
+      await expect(validateDate(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
       const result = await validateDate(doc)
       expect(result).toHaveLength(1)
       expect(result[0].path).toBe('rfc.front.date')
@@ -1278,6 +1278,23 @@ describe('document should not obsolete or update RFCs of another stream without 
     ])
     const unknown = await xml({ docName: 'draft-smith-foo-unknown-00', obsoletes: '791' })
     await expect(validateObsoleteUpdateRef(unknown)).resolves.toContainError('POSSIBLE_CROSS_STREAM_OBSOLETES_UPDATES', ValidationComment)
+    await expect(validateObsoleteUpdateRef(unknown, { mode: MODES.SUBMISSION })).resolves.toContainError('POSSIBLE_CROSS_STREAM_OBSOLETES_UPDATES', ValidationComment)
+  })
+  test('reports an RFC of the declared stream when the document stream is unknown, except in submission mode', async () => {
+    // Defaults to IETF, the stream of RFC 1111
+    const doc = await xml({ docName: 'draft-smith-foo-unknown-00', updates: '1111' })
+    for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST]) {
+      await expect(validateObsoleteUpdateRef(doc, { mode })).resolves.toContainError('POSSIBLE_CROSS_STREAM_OBSOLETES_UPDATES', ValidationComment)
+    }
+    expect(crossStream(await validateObsoleteUpdateRef(doc, { mode: MODES.SUBMISSION }))).toHaveLength(0)
+    const declared = await xml({ docName: 'draft-smith-foo-unknown-00', submissionType: 'IETF', updates: '1111' })
+    expect(crossStream(await validateObsoleteUpdateRef(declared, { mode: MODES.SUBMISSION }))).toHaveLength(0)
+  })
+  test('reports an RFC of a known stream as a comment in submission mode when a text draft\'s stream is unknown', async () => {
+    const doc = await parseTxt(txtStreamDraft('draft-smith-foo-unknown-00', { obsoletes: '1111', updates: '1111' }), 'draft-smith-foo-unknown-00.txt')
+    for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST, MODES.SUBMISSION]) {
+      await expect(validateObsoleteUpdateRef(doc, { mode })).resolves.toContainError('POSSIBLE_CROSS_STREAM_OBSOLETES_UPDATES', ValidationComment)
+    }
   })
   test('ignores RFCs Datatracker has no stream for or doesn\'t know', async () => {
     const doc = await xml({ obsoletes: '3333', updates: '4444' })

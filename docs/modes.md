@@ -125,7 +125,7 @@ A check that fails on a document it can't handle doesn't stop the others: it is 
 | `INVALID_CTRL_CODES` | Error | Warning | — | both | Control characters other than LF, CR and FF |
 | `TABS_NOT_ALLOWED` | Error | Warning | — | text | |
 | `TABS_IN_CODE` | Warning | Warning | Warning | XML | Tabs xml2rfc expands in `<sourcecode>` or ASCII art |
-| `TABS_AS_WHITESPACE` | Comment | Comment | Comment | XML | Other tabs |
+| `TABS_AS_WHITESPACE` | Comment | Comment | — | XML | Other tabs |
 | `NON_DISPLAYABLE_CHARACTER` | Warning | Warning | Warning | both | Bidi controls, zero width space, word joiner, misplaced BOM |
 | `NON_NFC_TEXT` | Comment | Comment | Comment | both | |
 | `NON_ASCII_CHARACTERS` | Comment | Comment | Comment | both | |
@@ -187,7 +187,7 @@ A check that fails on a document it can't handle doesn't stop the others: it is 
 | `MISSING_AUTHOR_SECTION` | Error | Warning | — | both | |
 | `MISUSED_POSSESSIVE_MARK` | Warning | Warning | — | text | In the Authors' Addresses title |
 | `TOO_MANY_AUTHORS` | Comment | Comment | — | XML | More than 5 |
-| `EMPTY_AUTHOR_ORGANIZATION` | Comment | Comment | Comment | XML | |
+| `EMPTY_AUTHOR_ORGANIZATION` | Comment | Comment | — | XML | |
 | `MISSING_LATIN_AUTHOR_NAME` | Error | Warning | Warning | XML | Non-Latin `fullname` without `asciiFullname` |
 | `MISSING_AUTHOR_FULLNAME` | Warning | Warning | — | XML | |
 | `MISSING_AUTHOR_FULLNAME_WITH_ASCII` | Warning | Warning | — | XML | |
@@ -198,7 +198,7 @@ A check that fails on a document it can't handle doesn't stop the others: it is 
 | Code | normal | forgive-checklist | submission | Format | Notes |
 |---|---|---|---|---|---|
 | `MISSING_DOC_DATE` | Warning | Warning | Warning | both | Date can't be determined |
-| `MISSING_DATE_ELEMENT` | Comment | Comment | Comment | XML | No `<date>`: the prep tool will fill it in |
+| `MISSING_DATE_ELEMENT` | Comment | Comment | — | XML | No `<date>`: the prep tool will fill it in |
 | `DOC_DATE_IN_PAST` | Warning | Warning | Warning | both | More than 3 days |
 | `DOC_DATE_IN_FUTURE` | Warning | Warning | Warning | both | More than 3 days |
 | `MISSING_DOC_CATEGORY` | Warning | Warning | Warning | both | Text RFC: no `Category:` line. Text draft: no `Intended status:` line (a `Category:` line instead doesn't count). XML: no `category` attribute |
@@ -272,13 +272,13 @@ These checks apply to text drafts only. An XML draft gets this boilerplate from 
 
 | Code | normal | forgive-checklist | submission | Format | Notes |
 |---|---|---|---|---|---|
-| `SUBMISSION_TYPE_MISSING` | Comment | Comment | Comment | XML | Treated as `IETF` |
+| `SUBMISSION_TYPE_MISSING` | Comment | Comment | — | XML | Treated as `IETF` |
 | `SUBMISSION_TYPE_INVALID` | Error | Error | Error | XML | |
 | `SUBMISSION_TYPE_MISMATCH` | Error | Error | Error | XML | `submissionType` vs. a `draft-iab-` or `draft-irtf-` name |
 | `SUBMISSION_TYPE_UNEXPECTED` | Error | Warning | Error | both | (lookup, offline) Datatracker has the document in another stream |
-| `DATATRACKER_STREAM_NOT_SET` | Error | Warning | Comment | both | (lookup, offline) Datatracker has no stream for it yet |
+| `DATATRACKER_STREAM_NOT_SET` | Error | Warning | — | both | (lookup, offline) Datatracker has no stream for it yet |
 | `CROSS_STREAM_OBSOLETES_UPDATES` | Warning | Warning | Warning | both | (lookup, offline) Updates or obsoletes an RFC of another stream |
-| `POSSIBLE_CROSS_STREAM_OBSOLETES_UPDATES` | Comment | Comment | Comment | both | (lookup, offline) Updates or obsoletes an RFC that is Legacy, or when this document's stream is unknown |
+| `POSSIBLE_CROSS_STREAM_OBSOLETES_UPDATES` | Comment | Comment | Comment | both | (lookup, offline) Updates or obsoletes an RFC that is Legacy, or when this document's stream is unknown; in submission, not when an XML document's `submissionType` (`IETF` when missing) is the RFC's stream |
 
 For text documents, `SUBMISSION_TYPE_UNEXPECTED` and `DATATRACKER_STREAM_NOT_SET` compare the stream implied by a `draft-ietf-`, `draft-iab-` or `draft-irtf-` name (drafts), or named in the header (RFCs).
 
@@ -327,7 +327,7 @@ For text documents, `SUBMISSION_TYPE_UNEXPECTED` and `DATATRACKER_STREAM_NOT_SET
 | `REFERENCE_CITED_AS_TEXT` | Warning | Warning | Warning | XML | mentioned only as typed text in prose, without `<xref>` |
 | `REFERENCE_MISSING_IN_REFERENCE_SECTION` | Warning | Warning | Warning | text | |
 | `XREF_TARGET_NOT_FOUND` | Error | Warning | Warning | XML | `<xref>` or `<relref>` target that is no `anchor` (nor `pn` or `slugifiedName`) in the document, once per target, compared as xml2rfc makes them valid IDs (`3GPP-TS.23.501` is cited as `_GPP-TS.23.501`). Not reported when an included file may give it: an RFC or draft bibliography entry its anchor, a BCP, STD or FYI entry any RFC, an entry of another series an anchor named after it, with or without its first one or two parts (`reference.R.IEEE.754-2019.xml`: `IEEE_754_2019`), any other file anything |
-| `PLACEHOLDER_REFERENCE` | Comment | Comment | Comment | text | e.g. `[RFCXXXX]` |
+| `PLACEHOLDER_REFERENCE` | Comment | Comment | — | text | e.g. `[RFCXXXX]` |
 | `DOCUMENT_USE_NUMERIC_REFERENCES` | Comment | Comment | — | text | |
 | `DOCUMENT_USE_STRING_REFERENCES` | Comment | Comment | — | text | |
 | `RFC_REFERENCE_URL_FORMAT` | Warning | Warning | — | XML | Link to `/rfc/` instead of `/info/` |
