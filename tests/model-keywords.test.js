@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { CERTAINTY } from '../lib/model/indexes.mjs'
 import { getBcp14Boilerplate, getBcp14References, getKeywords } from '../lib/model/keywords.mjs'
 import { parse } from '../lib/parsers/xml.mjs'
+import { parse as parseTxt } from '../lib/parsers/txt.mjs'
 
 const BOILERPLATE = 'The key words "<bcp14>MUST</bcp14>" and "<bcp14>NOT RECOMMENDED</bcp14>" in this document are to be interpreted as described in BCP 14 <xref target="RFC2119"/>.'
 
@@ -83,6 +84,7 @@ describe('BCP 14 keywords of a text document are inferred, located by line', () 
       certainty: CERTAINTY.INFERRED,
       present: true,
       notRecommended: true,
+      capitalsClause: false,
       location: { lines: [{ line: 10, pos: 1 }, { line: 10, pos: 2 }] }
     })
     expect(getBcp14Boilerplate(txtDoc())).toMatchObject({ present: false, notRecommended: false, location: {} })
@@ -101,6 +103,20 @@ describe('BCP 14 keywords of a text document are inferred, located by line', () 
     expect(getKeywords(doc)).toBe(getKeywords(doc))
     expect(getBcp14Boilerplate(doc)).toBe(getBcp14Boilerplate(doc))
     expect(getBcp14References(doc)).toBe(getBcp14References(doc))
+  })
+
+  test('a boilerplate the parser doesn\'t match is read from the text, located by the keywords it lists', async () => {
+    const doc = await parseTxt(`
+   The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD,
+   SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY, and OPTIONAL in this
+   document are to be interpreted as described in BCP 14 [RFC2119]
+   [RFC8174] when, and only when, they appear in all capitals, as shown
+   here.
+`, 'draft-test-00.txt')
+    const boilerplate = getBcp14Boilerplate(doc)
+    expect(boilerplate).toMatchObject({ present: true, notRecommended: true, capitalsClause: true })
+    expect(boilerplate.location.lines.slice(0, 2)).toEqual([{ line: 2, pos: 18 }, { line: 2, pos: 24 }])
+    expect(getKeywords(doc).used).toBe(false)
   })
 })
 

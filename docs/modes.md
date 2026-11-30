@@ -288,7 +288,7 @@ For text documents, `SUBMISSION_TYPE_UNEXPECTED` and `DATATRACKER_STREAM_NOT_SET
 |---|---|---|---|---|---|
 | `MISSING_REQLEVEL_BOILERPLATE` | Error | Warning | — | both | Keywords, without BCP 14 boilerplate or reference |
 | `MISSING_REQLEVEL_BOILERPLATE_REFERENCED` | Warning | Warning | — | both | Keywords and reference, without boilerplate |
-| `REQLEVEL_BOILERPLATE_MISMATCH` | Error | Error | — | text | A boilerplate close to the BCP 14 one, not an accepted wording |
+| `REQLEVEL_BOILERPLATE_MISMATCH` | Warning | Comment | — | text | A boilerplate close to the BCP 14 one, not an accepted wording; an Error in both modes when it lacks "when, and only when, they appear in all capitals" |
 | `MISSING_REQLEVEL_KEYWORDS` | Warning | Warning | — | both | |
 | `MISSING_NOTRECOMMENDED_IN_BOILERPLATE` | Warning | Warning | — | both | |
 | `MISSING_REQLEVEL_REF` | Error | Error | — | XML | |
