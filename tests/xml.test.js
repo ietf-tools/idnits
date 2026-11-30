@@ -94,6 +94,23 @@ describe('XML document should not use deprecated elements', () => {
     expect(result[0].path).toBe('rfc.middle.section.t.relref')
     expect(result[0].message).toContain('The <relref> element is deprecated. Instead, use <xref>')
   })
+  test('each deprecated element reported once, with its count', async () => {
+    const { doc } = await parse(`<rfc version="3"><middle><section><name>Introduction</name>
+      <t>A <spanx>b</spanx> and <spanx>c</spanx>.<vspace/></t>
+      <t>D <spanx>e</spanx>.</t>
+      <t><list><t>F <spanx>g</spanx>.</t></list></t>
+    </section></middle></rfc>`, 'draft-test.xml')
+    const result = await detectDeprecatedElements(doc)
+    expect(result).toHaveLength(3)
+    const spanx = result.find(entry => entry.message.startsWith('The <spanx>'))
+    expect(spanx.message).toContain('The <spanx> element is deprecated and is used 4 times. Instead of <spanx style="emph">')
+    expect(spanx.path).toBe('rfc.middle.section.t[0].spanx[0]')
+    const vspace = result.find(entry => entry.message.startsWith('The <vspace>'))
+    expect(vspace.message).toContain('The <vspace> element is deprecated. In earlier versions')
+    expect(vspace.path).toBe('rfc.middle.section.t[0].vspace')
+    const list = result.find(entry => entry.message.startsWith('The <list>'))
+    expect(list.message).toContain('The <list> element is deprecated. Instead, use <dl>')
+  })
   describe('deprecated attributes', () => {
     const parseDoc = async (body, rfcAttrs = '') => {
       const { doc } = await parse(`<rfc version="3"${rfcAttrs}>${body}</rfc>`, 'draft-test-attributes-00.xml')
