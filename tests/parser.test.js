@@ -3340,7 +3340,7 @@ describe('Reference is declared, but not used in the document', () => {
       ${abstractWithReferencesTXTBlock}
       ${introductionTXTBlock}
       ${securityConsiderationsTXTBlock}
-      [RFC1234][IANA]
+      See [RFC1234][IANA].
 
       This is a reference to a draft [draft-ietf-bess-evpn-igmp-mld-proxy-21].
     `
@@ -3757,6 +3757,54 @@ Informative References
     expect(getLocations(result, 'referenceSectionDraftReferences', '[P12]')).toEqual([
       { line: lineNumber(txt, '[P12]      RSA'), pos: 4 }
     ])
+  })
+
+  // From draft-melegassi-iab-mvps-architecture-00, draft-koo-dtn-traceroute-eb-02, draft-ietf-ipsecme-encrypted-esp-ping-03
+  // and draft-melegassi-mvps-incremental-be-00
+  test('Takes only a label that looks like a citation in prose as a reference label', async () => {
+    const txt = `${metaTXTBlock}
+   For each i in [N], the router [P1] sets the flag to [false], see
+   [TODO] and [TBD1].  This follows [ALMEIDA15], [X690] and [BCP14].
+`
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.extractedElements.nonReferenceSectionDraftReferences).toEqual(['[ALMEIDA15]', '[X690]', '[BCP14]'])
+  })
+
+  // From draft-gong-idr-inter-domain-srv6-flex-algo-01, draft-ietf-mailmaint-imap-objectid-bis-06,
+  // draft-aegisfs-secdispatch-rats-01 and draft-lior-radius-prepaid-extensions-22
+  test('Does not take a label in a figure, a table, an example or code as a reference label', async () => {
+    const txt = `${metaTXTBlock}
+         CE1--[PE1]       [ASBR1]---[ASBR2]        [PE2]--CE2
+   | gap:consent_record            | ConsentRecordBody [MODELED]     |
+   S: 27 OK [READ-WRITE] Completed
+   // [REVIEW] Merge both sections.
+
+   [LEXER]
+
+   In conclusion, offline charging does not affect the service rendered.
+   [TS32240]
+`
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.extractedElements.nonReferenceSectionDraftReferences).toEqual(['[TS32240]'])
+  })
+
+  // From draft-rosomakho-tls-cert-update-02
+  test('Takes a label in a figure as a reference label once the references section declares it', async () => {
+    const txt = `${metaTXTBlock}
+                                   <--------  [CertificateUpdate]
+
+7.  References
+
+7.2.  Informative References
+
+   [CertificateUpdate]
+              Example, A., "Certificate Update", June 1999.
+`
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.extractedElements.nonReferenceSectionDraftReferences).toEqual(['[CertificateUpdate]'])
   })
 
   // From draft-abak-agent-control-delivery-evidence-01
@@ -5412,16 +5460,16 @@ ${numbers.map((n) => `   See host${n}.example.com and host${n}.example.com.`).jo
     const txt = `
 1.  Introduction
 
-${numbers.map((n) => `   See [L${n}].`).join('\n')}
+${numbers.map((n) => `   See [REF${n}].`).join('\n')}
 
 2.  References
 
 2.1.  Normative References
 
-${numbers.map((n) => `   [L${n}]  Example, A., "Example", June 2005.`).join('\n')}
+${numbers.map((n) => `   [REF${n}]  Example, A., "Example", June 2005.`).join('\n')}
 `
     const result = await parse(txt, 'txt')
-    const labels = numbers.map((n) => `[L${n}]`)
+    const labels = numbers.map((n) => `[REF${n}]`)
     expect(result.data.extractedElements.nonReferenceSectionDraftReferences).toEqual(labels)
     expect(result.data.extractedElements.referenceSectionDraftReferences.map((el) => el.value)).toEqual(labels)
   })

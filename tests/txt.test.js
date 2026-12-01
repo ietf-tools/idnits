@@ -539,6 +539,29 @@ describe('Document has some links like a reference appears but does not occur in
     expect(messages).toEqual(['Document has [RFC9482] but does not occur in any reference section.'])
   })
 
+  // From draft-ietf-v6ops-rfc7084bis-06 and draft-melegassi-mvps-incremental-be-00
+  test('A missing reference is located where it is first cited', async () => {
+    const doc = await parse(`
+   Some text cites [ALMEIDA15], then [RFC4007].
+   It cites [ALMEIDA15] and [RFC4007] again.
+
+8.  References
+
+8.1.  Normative References
+
+   [RFC4291]  Hinden, R. and S. Deering, "IP Version 6 Addressing
+              Architecture", RFC 4291, February 2006.
+`, 'txt')
+
+    for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST, MODES.SUBMISSION]) {
+      const result = await validateLinksInText(doc, { mode })
+      expect(result.map((r) => [r.message, r.lines])).toEqual([
+        ['Document has [ALMEIDA15] but does not occur in any reference section.', [{ line: 2, pos: 20 }]],
+        ['Document has [RFC4007] but does not occur in any reference section.', [{ line: 2, pos: 38 }]]
+      ])
+    }
+  })
+
   test('A draft citing an RFC of the same number as nothing is still reported', async () => {
     const doc = cloneDeep(baseTXTDoc)
 
