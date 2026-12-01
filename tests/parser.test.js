@@ -3149,6 +3149,18 @@ describe('Parsing TLP 6.a text', () => {
     const result = await parse(txt, 'txt')
     expect(result.data.contains.submissionCompliance).toBeTruthy()
   })
+
+  test('TLP 6.a text of the Provisions of 12 Sep 2009 appears', async () => {
+    const txt = `
+    ${metaTXTBlock}
+    ${abstractTXTBlock}
+    ${trust28Dec2009Section6aTXTBlock.replace('is submitted in', 'is submitted to IETF in')}
+  `
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.contains.submissionCompliance).toBeTruthy()
+    expect(result.data.possibleIssues.submissionCompliancePage).toEqual(1)
+  })
 })
 
 describe('Parsing TLP 6.a line page', () => {
@@ -4610,7 +4622,8 @@ Abstract
     ['Expires: Sept 2026', '2026-09-01', false],
     ['Expires: November , 2026', '2026-11-01', false],
     ['Expires: 2027-01-20', '2027-01-20', true],
-    ['Expiration date: 2027-01-20', '2027-01-20', true]
+    ['Expiration date: 2027-01-20', '2027-01-20', true],
+    ['Expires September 23, 2010', '2010-09-23', true]
   ])('Header "%s" gives expiry %s', async (expiresLine, isoDate, hasDay) => {
     const txt = `
 ${metaTXTBlock.replace('Expires: 8 September 2023', expiresLine)}
@@ -4997,6 +5010,24 @@ describe('Missing acceptable paragraph pointing the list of current I-Ds', () =>
 
     const result = await parse(txt, 'txt')
     expect(result.data.possibleIssues.paragraphPointingToTheListOfCurrentId).toHaveLength(2)
+  })
+
+  test.each([
+    ['The list of current Internet-Drafts is at http://datatracker.ietf.org/drafts/current/.', true],
+    ['The list of current Internet-Drafts is at http://datatracker.ietf.org/drafts/current.', true],
+    ['The list of current Internet-Drafts can be accessed at http://www.ietf.org/ietf/1id-abstracts.txt', true],
+    ['The list of current Internet-Drafts can be accessed at https://www.ietf.org/ietf/1id-abstracts.txt.', true],
+    ['The list of current Internet-Drafts can be accessed at http://www.ietf.org/1id-abstracts.html', false],
+    ['The list of current Internet-Drafts is at http://www.example.com/drafts/current/.', false]
+  ])('The paragraph "%s" is acceptable: %s', async (paragraph, acceptable) => {
+    const txt = `
+    ${metaTXTBlock}
+    ${abstractTXTBlock}
+    ${paragraph}
+  `
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.possibleIssues.paragraphPointingToTheListOfCurrentId).toHaveLength(acceptable ? 1 : 0)
   })
 })
 
