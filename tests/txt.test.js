@@ -1317,11 +1317,11 @@ Status of This Memo
     await expect(validateStream(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
   })
 
-  test('reports an RFC Datatracker has no stream for by mode', async () => {
+  test('reports an RFC Datatracker has no stream for by mode, except in submission mode', async () => {
     const doc = await parse(rfcHeader('Independent Submission', '9998'), 'rfc9998.txt')
     await expect(validateStream(doc)).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationError)
     await expect(validateStream(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationWarning)
-    await expect(validateStream(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationComment)
+    await expect(validateStream(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
   })
 
   test('skips the comparison when offline', async () => {
@@ -1374,11 +1374,11 @@ ${abstractTXTBlock}
     await expect(validateStream(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
   })
 
-  test('reports a draft Datatracker has no stream for by mode', async () => {
+  test('reports a draft Datatracker has no stream for by mode, except in submission mode', async () => {
     const doc = await parseDraft('draft-ietf-idr-nostream-01')
     await expect(validateStream(doc)).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationError)
     await expect(validateStream(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationWarning)
-    await expect(validateStream(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationComment)
+    await expect(validateStream(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
   })
 
   test('skips the draft comparison when offline', async () => {

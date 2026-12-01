@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import { MODES } from '../lib/config/modes.mjs'
-import { toContainError, ValidationComment, ValidationError, ValidationWarning } from '../lib/helpers/error.mjs'
+import { toContainError, ValidationError, ValidationWarning } from '../lib/helpers/error.mjs'
 import {
   checkDatatrackerStream,
   fetchDatatrackerStream,
@@ -165,12 +165,12 @@ describe('checkDatatrackerStream', () => {
     await expect(checkDatatrackerStream('draft-foo-bar', 'ietf', { ...opts, mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationWarning)
     await expect(checkDatatrackerStream('draft-foo-bar', 'ietf', { ...opts, mode: MODES.SUBMISSION })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
   })
-  test('reports a document with no stream yet by mode', async () => {
+  test('reports a document with no stream yet by mode, except in submission mode', async () => {
     await expect(checkDatatrackerStream('draft-foo-nostream', 'ietf', { ...opts, docType: 'RFC' })).resolves.toEqual([
       new ValidationError('DATATRACKER_STREAM_NOT_SET', 'The document declares the IETF stream, but Datatracker has no stream for this RFC yet.', opts.findingOpts)
     ])
     await expect(checkDatatrackerStream('draft-foo-nostream', 'ietf', { ...opts, mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationWarning)
-    await expect(checkDatatrackerStream('draft-foo-nostream', 'ietf', { ...opts, mode: MODES.SUBMISSION })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationComment)
+    await expect(checkDatatrackerStream('draft-foo-nostream', 'ietf', { ...opts, mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
   })
 })
 

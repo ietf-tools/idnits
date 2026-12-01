@@ -1005,7 +1005,7 @@ Authors" Addresses
       await expect(validateAuthorSection(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('TOO_MANY_AUTHORS', ValidationComment)
       await expect(validateAuthorSection(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     })
-    test('author section with empty organization', async () => {
+    test('author section with empty organization, not reported in submission mode', async () => {
       const doc = cloneDeep(baseXMLDoc)
       set(doc, 'data.rfc.front.author', {
         ...generateAuthorSection(),
@@ -1013,15 +1013,16 @@ Authors" Addresses
       })
       await expect(validateAuthorSection(doc)).resolves.toContainError('EMPTY_AUTHOR_ORGANIZATION', ValidationComment)
       await expect(validateAuthorSection(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('EMPTY_AUTHOR_ORGANIZATION', ValidationComment)
-      await expect(validateAuthorSection(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('EMPTY_AUTHOR_ORGANIZATION', ValidationComment)
+      await expect(validateAuthorSection(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     })
     test('author section with empty organization (parsed XML)', async () => {
       const { doc } = await parse('<rfc version="3"><front><author fullname="John Doe"><organization/></author></front></rfc>', 'draft-test-author-00.xml')
-      for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST, MODES.SUBMISSION]) {
+      for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST]) {
         const result = await validateAuthorSection(doc, { mode })
         expect(result).toHaveLength(1)
         expect(result).toContainError('EMPTY_AUTHOR_ORGANIZATION', ValidationComment)
       }
+      await expect(validateAuthorSection(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     })
     test('author section with an organization that only has attributes', async () => {
       const { doc } = await parse('<rfc version="3"><front><author fullname="John Doe"><organization abbrev="ACME"/></author></front></rfc>', 'draft-test-author-00.xml')
@@ -1039,8 +1040,7 @@ Authors" Addresses
       const { doc } = await parse('<rfc version="3"><front><author><organization> </organization></author></front></rfc>', 'draft-test-author-00.xml')
       await expect(validateAuthorSection(doc)).resolves.toContainError('MISSING_AUTHOR_FULLNAME', ValidationWarning)
       await expect(validateAuthorSection(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('MISSING_AUTHOR_FULLNAME', ValidationWarning)
-      const result = await validateAuthorSection(doc, { mode: MODES.SUBMISSION })
-      expect(result.map(r => r.name)).toEqual(['EMPTY_AUTHOR_ORGANIZATION'])
+      await expect(validateAuthorSection(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     })
     test('author section with no org + empty fullname', async () => {
       const doc = cloneDeep(baseXMLDoc)
@@ -1834,7 +1834,7 @@ Author's Address
     })
 
     // From draft-ietf-ccamp-yang-otn-slicing-12
-    test('should return a comment for an RFC Editor placeholder in a TXT document', async () => {
+    test('should return a comment for an RFC Editor placeholder in a TXT document, except in submission mode', async () => {
       const doc = await parseTXT(`${CANONICAL_TXT}
            | tet      | ietf-te-topology           | [RFC8795] |
            +----------+----------------------------+-----------+
@@ -1849,6 +1849,9 @@ Author's Address
         'Document has [RFCVVVV], a placeholder reference; the RFC Editor will replace it.',
         { ref: 'https://authors.ietf.org/en/required-content#references', lines: [{ line: 24, pos: 54 }] }
       ))
+      await expect(validateReferencesInText(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('PLACEHOLDER_REFERENCE', ValidationComment)
+      const submission = await validateReferencesInText(doc, { mode: MODES.SUBMISSION })
+      expect(submission.map(r => r.name)).not.toContain('PLACEHOLDER_REFERENCE')
     })
 
     // From draft-acosta-deepspace-celestial-bodies-registry-03

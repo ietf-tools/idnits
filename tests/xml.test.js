@@ -571,7 +571,7 @@ describe('Tabs in XML documents', () => {
     expect(artwork.lines).toEqual([{ line: 7, pos: 48 }])
   })
 
-  test('tabs elsewhere, once per document', async () => {
+  test('tabs elsewhere, once per document, except in submission mode', async () => {
     const doc = await parseDoc([
       '<t>One\ttwo</t>',
       '<artwork>untyped\tartwork</artwork>',
@@ -581,11 +581,12 @@ describe('Tabs in XML documents', () => {
       '\t<t>Indented</t>',
       '<sourcecode>trailing\t \n\t\nx<![CDATA[\t]]>\ny\t<!-- c -->z\tz</sourcecode>'
     ].join('\n'))
-    for (const mode of ALL_MODES) {
+    for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST]) {
       const result = await validateTabs(doc, { mode })
       expect(result).toHaveLength(1)
       expect(result).toContainError('TABS_AS_WHITESPACE', ValidationComment)
     }
+    await expect(validateTabs(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     const [result] = await validateTabs(doc)
     // -> xml2rfc strips trailing whitespace from each line of <sourcecode> before expanding tabs,
     //    and only expands them in its text before the first child, such as a comment
@@ -943,12 +944,12 @@ describe('XML document should have a valid submission type', () => {
     expect(entry.message).toContain('IETF')
     expect(entry.message).toContain('IAB')
   })
-  test('no stream on Datatracker yet', async () => {
+  test('no stream on Datatracker yet, not reported in submission mode', async () => {
     const doc = makeDoc('IETF', 'draft-ietf-beep-boop4')
     await expect(validateSubmissionType(doc)).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationError)
     await expect(validateSubmissionType(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationWarning)
-    await expect(validateSubmissionType(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationComment)
-    const [entry] = await validateSubmissionType(doc, { mode: MODES.SUBMISSION })
+    await expect(validateSubmissionType(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
+    const [entry] = await validateSubmissionType(doc, { mode: MODES.FORGIVE_CHECKLIST })
     expect(entry.message).toContain('IETF stream')
     expect(entry.message).toContain('no stream')
   })
@@ -970,7 +971,7 @@ describe('XML document should have a valid submission type', () => {
     await expect(validateSubmissionType(makeDoc('IETF', 'draft-beep-boop5'))).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
   })
   test('independent compared when Datatracker has no stream or a different one', async () => {
-    await expect(validateSubmissionType(makeDoc('independent', 'draft-ietf-beep-boop4'), { mode: MODES.SUBMISSION })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationComment)
+    await expect(validateSubmissionType(makeDoc('independent', 'draft-ietf-beep-boop4'))).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationError)
     await expect(validateSubmissionType(makeDoc('independent', 'draft-ietf-beep-boop'), { mode: MODES.SUBMISSION })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
   })
   test('editorial stream compared', async () => {
@@ -981,22 +982,24 @@ describe('XML document should have a valid submission type', () => {
     await expect(validateSubmissionType(makeDoc('IETF', 'draft-beep-boop6'), { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationWarning)
   })
   test('missing submissionType is treated as IETF', async () => {
-    for (const mode of ALL_MODES) {
+    for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST]) {
       const result = await validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop'), { mode })
       expect(result).toHaveLength(1)
       expect(result).toContainError('SUBMISSION_TYPE_MISSING', ValidationComment)
       expect(result[0].message).toContain('submissionType="IETF"')
     }
+    await expect(validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop'), { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     await expect(validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop3'))).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
-    await expect(validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop4'), { mode: MODES.SUBMISSION })).resolves.toContainError('DATATRACKER_STREAM_NOT_SET', ValidationComment)
+    await expect(validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop3'), { mode: MODES.SUBMISSION })).resolves.toContainError('SUBMISSION_TYPE_UNEXPECTED', ValidationError)
   })
   test('offline skips the Datatracker comparison but keeps the missing submissionType comment', async () => {
-    for (const mode of ALL_MODES) {
+    for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST]) {
       await expect(validateSubmissionType(makeDoc('IETF', 'draft-ietf-beep-boop3'), { mode, offline: true })).resolves.toHaveLength(0)
       const result = await validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop3'), { mode, offline: true })
       expect(result).toHaveLength(1)
       expect(result).toContainError('SUBMISSION_TYPE_MISSING', ValidationComment)
     }
+    await expect(validateSubmissionType(makeDoc(null, 'draft-ietf-beep-boop3'), { mode: MODES.SUBMISSION, offline: true })).resolves.toHaveLength(0)
   })
 })
 
