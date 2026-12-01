@@ -514,7 +514,7 @@ describe('document should have valid RFC2119 keywords', () => {
         expect.arrayContaining([
           new ValidationError(
             'REQLEVEL_BOILERPLATE_MISMATCH',
-            'A BCP14 boilerplate is missing but a similar boilerplate was found.',
+            'A BCP14 boilerplate is missing but a similar boilerplate was found. It lacks "when, and only when, they appear in all capitals".',
             { ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2' }
           ),
           new ValidationError(
@@ -755,7 +755,7 @@ describe('document should have valid RFC2119 keywords', () => {
 
    The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
    "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
-   document are to be interpreted as described in RFC 2119 [RFC2119].
+   document are to be interpreted as specified in RFC 2119 [RFC2119].
 
    In a component that may at some time be interpreted to be a URI by
    some system the "@" MUST NOT be placed prior to the userinfo
@@ -797,7 +797,7 @@ describe('document should have valid RFC2119 keywords', () => {
    The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
    "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
    "OPTIONAL" in this document are to be interpreted as described in BCP
-   14 RFC2119 [RFC8174] when, and only when, they appear in all
+   14 RFC-2119 [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
 
    The key deriviations described below MUST be done when the inner
@@ -838,8 +838,8 @@ describe('document should have valid RFC2119 keywords', () => {
           expect(at(doc, loc)).toMatch(/^(NOT )?(MUST|REQUIRED|SHALL|SHOULD|RECOMMENDED|OPTIONAL|MAY)/)
         }
         // RFC 8174 is only cited
-        expect(result.find((e) => e.name === 'MISSING_RFC2119_REF').lines).toEqual([{ line: 7, pos: 15 }])
-        expect(at(doc, { line: 7, pos: 15 })).toMatch(/^\[RFC8174\] when/)
+        expect(result.find((e) => e.name === 'MISSING_RFC2119_REF').lines).toEqual([{ line: 7, pos: 16 }])
+        expect(at(doc, { line: 7, pos: 16 })).toMatch(/^\[RFC8174\] when/)
       })
 
       test('boilerplate without keywords: the boilerplate', async () => {
@@ -918,6 +918,123 @@ describe('document should have valid RFC2119 keywords', () => {
         const finding = result.find((e) => e.name === 'INCORRECT_KEYWORD_SPELLING')
         expect(finding.lines).toEqual([{ line: 2, pos: 12 }])
         expect(at(doc, finding.lines[0])).toMatch(/^SHOULD not be placed/)
+      })
+    })
+
+    describe('wordings of the boilerplate in a text draft', () => {
+      const references = `   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119, March 1997.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, May 2017.`
+      const numberedReferences = `   [1]        Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119, March 1997.
+
+   [2]        Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, May 2017.
+
+   [3]        Postel, J., "Internet Protocol", STD 5, RFC 791,
+              September 1981.`
+
+      /**
+       * Parse a text draft with a boilerplate, a keyword used and references
+       *
+       * @param {string} boilerplate Boilerplate, as lines of the draft
+       * @param {string} [refs] Entries of the references section
+       * @returns {Promise<Object>} Parsed document
+       */
+      const parseDraft = (boilerplate, refs = references) => parseTXT(`
+1.  Introduction
+
+   Clients MUST retry.
+
+2.  Requirements Language
+
+${boilerplate}
+
+3.  Normative References
+
+${refs}
+`, 'draft-test-boilerplate-00.txt')
+      const codes = (result) => result.map((e) => e.name).filter((name) => /REQLEVEL_BOILERPLATE/.test(name))
+
+      test.each([
+        ['RFC 2119\'s, citing [RFC2119]', `   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
+   document are to be interpreted as described in [RFC2119].`],
+        ['RFC 8174\'s, citing by names and labels', `   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14, RFC2119 [RFC2119] and RFC8174 [RFC8174] when, and only when, they
+   appear in all capitals, as shown here.`],
+        ['RFC 8174\'s, keywords unquoted', `   The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD,
+   SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY, and OPTIONAL in this
+   document are to be interpreted as described in BCP 14 [RFC2119]
+   [RFC8174] when, and only when, they appear in all capitals, as shown
+   here.`],
+        ['RFC 8174\'s, keywords in curly quotes', `   The key words “MUST”, “MUST NOT”, “REQUIRED”, “SHALL”, “SHALL NOT”,
+   “SHOULD”, “SHOULD NOT”, “RECOMMENDED”, “NOT RECOMMENDED”, “MAY”, and
+   “OPTIONAL” in this document are to be interpreted as described in
+   BCP14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.`],
+        ['RFC 8174\'s, keywords emphasized as xml2rfc renders <strong>', `   The key words "*MUST*", "*MUST NOT*", "*REQUIRED*", "*SHALL*",
+   "*SHALL NOT*", "*SHOULD*", "*SHOULD NOT*", "*RECOMMENDED*", "*NOT
+   RECOMMENDED*", "*MAY*", and "*OPTIONAL*" in this document are to be
+   interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only
+   when, they appear in all capitals, as shown here.`],
+        ['RFC 2119\'s, keywords emphasized as xml2rfc renders <em>', `   The key words _MUST_, _MUST NOT_, _REQUIRED_, _SHALL_, _SHALL NOT_,
+   _SHOULD_, _SHOULD NOT_, _RECOMMENDED_, _MAY_, and _OPTIONAL_ in this
+   document are to be interpreted as described in RFC 2119.`]
+      ])('%s is a boilerplate', async (label, boilerplate) => {
+        const doc = await parseDraft(boilerplate)
+        const result = await validate2119Keywords(doc, { mode: MODES.NORMAL })
+        expect(codes(result)).toEqual([])
+      })
+
+      test('RFC 8174\'s citing numbered labels is a boilerplate when they are RFC 2119 and RFC 8174', async () => {
+        const boilerplate = (labels) => `   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14 ${labels} when, and only when, they appear in all capitals, as shown
+   here.`
+        const cited = await parseDraft(boilerplate('[1] [2]'), numberedReferences)
+        expect(codes(await validate2119Keywords(cited, { mode: MODES.NORMAL }))).toEqual([])
+        // [3] is RFC 791
+        const other = await parseDraft(boilerplate('[1] [3]'), numberedReferences)
+        expect(codes(await validate2119Keywords(other, { mode: MODES.NORMAL }))).toContain('REQLEVEL_BOILERPLATE_MISMATCH')
+      })
+
+      test('a reworded boilerplate keeping "when, and only when, they appear in all capitals": a Warning, a Comment in forgive-checklist mode', async () => {
+        const doc = await parseDraft(`   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14 [RFC8174] when, and only when, they appear in all capitals, as
+   shown here.`)
+        const finding = (result) => result.find((e) => e.name === 'REQLEVEL_BOILERPLATE_MISMATCH')
+
+        const normal = await validate2119Keywords(doc, { mode: MODES.NORMAL })
+        expect(finding(normal)).toEqual(new ValidationWarning('REQLEVEL_BOILERPLATE_MISMATCH', 'A BCP14 boilerplate is missing but a similar boilerplate was found.', {
+          ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2',
+          lines: [{ line: 8, pos: 4 }]
+        }))
+        expect(finding(await validate2119Keywords(doc, { mode: MODES.FORGIVE_CHECKLIST }))).toBeInstanceOf(ValidationComment)
+        await expect(validate2119Keywords(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
+      })
+
+      test('a reworded boilerplate without "when, and only when, they appear in all capitals": an Error in every mode checked', async () => {
+        // (RFC 2119's wording, without the comma after "MAY")
+        const doc = await parseDraft(`   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY" and "OPTIONAL" in this
+   document are to be interpreted as described in [RFC2119].`)
+        const message = 'A BCP14 boilerplate is missing but a similar boilerplate was found. It lacks "when, and only when, they appear in all capitals".'
+
+        for (const mode of [MODES.NORMAL, MODES.FORGIVE_CHECKLIST]) {
+          const result = await validate2119Keywords(doc, { mode })
+          const finding = result.find((e) => e.name === 'REQLEVEL_BOILERPLATE_MISMATCH')
+          expect(finding).toBeInstanceOf(ValidationError)
+          expect(finding.message).toBe(message)
+        }
+        await expect(validate2119Keywords(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
       })
     })
   })
