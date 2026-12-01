@@ -13,7 +13,7 @@ import {
 import { getMiddleSections, getSectionName } from '../lib/helpers/sections.mjs'
 import { parse } from '../lib/parsers/xml.mjs'
 import { addXmlSourceLines, labelFindings } from '../lib/helpers/location.mjs'
-import { parse as parseTXT } from '../lib/parsers/txt.mjs'
+import { isRequiredSectionTitle, parse as parseTXT } from '../lib/parsers/txt.mjs'
 import { CANONICAL_TXT } from './generators/doc-txt.js'
 import { baseTXTDoc, baseXMLDoc } from './fixtures/base-doc.mjs'
 import { cloneDeep, set, times } from 'lodash-es'
@@ -1753,6 +1753,118 @@ describe('document should have a valid IANA considerations section', () => {
         })
       ])
     })
+  })
+})
+
+describe('required sections under longer or lowercase headings', () => {
+  const REQUIRED_SECTION_CHECKS = [
+    ['introduction', validateIntroductionSection, 'MISSING_INTRODUCTION_SECTION'],
+    ['securityConsiderations', validateSecurityConsiderationsSection, 'MISSING_SECURITY_CONSIDERATIONS_SECTION'],
+    ['ianaConsiderations', validateIANAConsiderationsSection, 'MISSING_IANA_CONSIDERATIONS_SECTION']
+  ]
+
+  test.each([
+    // From draft-carpenter-rswg-authoring-ethics-06, draft-gerke-publication-process-reform-11 and
+    // draft-ietf-tsvwg-sctp-dtls-chunk-05
+    ['introduction', 'Introduction and Scope'],
+    ['introduction', 'Introduction, Terminolgy and Relationship to RFC 6359'],
+    ['introduction', 'Introduction to Path-Aware Networking'],
+    ['introduction', 'INTRODUCTION'],
+    ['introduction', 'Overview'],
+    // From draft-ietf-rats-corim-11, RFC 9622, draft-irtf-gaia-circular-device-practices-00, RFC 9706 and
+    // draft-mohiuddin-mcp-security-considerations-00
+    ['securityConsiderations', 'Security and Privacy Considerations'],
+    ['securityConsiderations', 'Privacy and Security Considerations'],
+    ['securityConsiderations', 'Human Rights, Security, Privacy, and Sustainability Considerations'],
+    ['securityConsiderations', 'Security Consideration'],
+    ['securityConsiderations', 'Security Considerations for MCP Operators'],
+    // From draft-muks-dns-nta-feed-zones-00, draft-rehfeld-apix-quality-00 and draft-stone-swarmscore-v2-canary-01
+    ['ianaConsiderations', 'IANA considerations'],
+    ['ianaConsiderations', 'IANA / Registry Considerations'],
+    ['ianaConsiderations', '19. IANA Considerations']
+  ])('%s is headed "%s"', (kind, title) => {
+    expect(isRequiredSectionTitle(kind, title)).toBe(true)
+  })
+
+  test.each([
+    // From draft-ietf-detnet-glbf-01, draft-sfluhrer-cfrg-ml-kem-security-considerations-05 and RFC 8126
+    ['introduction', 'gLBF introduction (informative)'],
+    ['introduction', 'Non-Introduction'],
+    ['introduction', 'Overview of the Protocol'],
+    ['securityConsiderations', 'ML-KEM Security Considerations'],
+    ['securityConsiderations', 'Security Requirements'],
+    ['ianaConsiderations', 'Language and Formatting in the IANA Considerations Section'],
+    ['ianaConsiderations', 'IANA and SM Ecosystem Deployment Considerations']
+  ])('%s is not headed "%s"', (kind, title) => {
+    expect(isRequiredSectionTitle(kind, title)).toBe(false)
+  })
+
+  test('XML: a top-level section of <middle> with a longer or lowercase name', async () => {
+    const { doc } = await parse(`<rfc version="3"><middle>
+      <section><name>Introduction and Scope</name><t>Text.</t></section>
+      <section><name>Security considerations</name><t>Text.</t></section>
+      <section title="IANA / Registry Considerations"><t>Text.</t></section>
+    </middle></rfc>`, 'draft-test-sections-00.xml')
+    for (const [, validate] of REQUIRED_SECTION_CHECKS) {
+      await expect(validate(doc)).resolves.toHaveLength(0)
+    }
+  })
+
+  test('XML: still missing when only nested, in an appendix or qualified', async () => {
+    const { doc } = await parse(`<rfc version="3"><middle>
+      <section><name>Dynamic Path Introduction</name><t>Text.</t>
+        <section><name>Security Considerations</name><t>Text.</t></section>
+      </section>
+    </middle><back>
+      <section><name>IANA Considerations</name><t>Text.</t></section>
+    </back></rfc>`, 'draft-test-sections-00.xml')
+    for (const [, validate, code] of REQUIRED_SECTION_CHECKS) {
+      await expect(validate(doc)).resolves.toContainError(code, ValidationError)
+    }
+  })
+
+  test('text: a numbered heading with a longer, lowercase or twice-numbered title', async () => {
+    const doc = await parseTXT(`${CANONICAL_TXT}
+1.  Introduction and Problem Statement
+
+   Text of the introduction.
+
+2.  Security and privacy considerations
+
+   Text of the security considerations.
+
+3.  19.  IANA Considerations
+
+   This document has no IANA actions.
+`, '')
+    for (const [kind, validate] of REQUIRED_SECTION_CHECKS) {
+      await expect(validate(doc), kind).resolves.toHaveLength(0)
+    }
+  })
+
+  // From draft-ietf-v6ops-rfc7084bis-06, draft-kestura-pac-compliance-attestation-00 and RFC 1155
+  test('text: still missing when only a subsection, in an appendix, qualified or in the table of contents', async () => {
+    const doc = await parseTXT(`${CANONICAL_TXT}
+                           Table of Contents
+
+1. Introduction and Scope.......................................... 2
+9. Security Considerations.......................................... 21
+
+1.  Dynamic Path Introduction
+
+   Text.
+
+1.1.  Security Considerations
+
+   Text.
+
+Appendix A.  IANA Considerations
+
+   Text.
+`, '')
+    for (const [kind, validate, code] of REQUIRED_SECTION_CHECKS) {
+      await expect(validate(doc), kind).resolves.toContainError(code, ValidationError)
+    }
   })
 })
 
