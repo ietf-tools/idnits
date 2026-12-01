@@ -85,7 +85,7 @@ describe('document should have valid RFC2119 keywords', () => {
           'One or more BCP14 keywords are present but a BCP14 boilerplate is missing.',
           { ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2' }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -125,7 +125,7 @@ describe('document should have valid RFC2119 keywords', () => {
           'A BCP14 boilerplate is present but no keywords are used in the document.',
           { ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2' }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -170,7 +170,7 @@ describe('document should have valid RFC2119 keywords', () => {
             lines: [{ line: 20, pos: 5 }]
           }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -243,7 +243,7 @@ describe('document should have valid RFC2119 keywords', () => {
         new ValidationWarning('MISSING_REQLEVEL_BOILERPLATE_REFERENCED', 'One or more BCP14 keywords are present but a BCP14 boilerplate is missing.', {
           ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2'
         }),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -318,7 +318,7 @@ describe('document should have valid RFC2119 keywords', () => {
           'One or more BCP14 keywords are present but a BCP14 boilerplate is missing.',
           { ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2' }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -358,7 +358,7 @@ describe('document should have valid RFC2119 keywords', () => {
           'A BCP14 boilerplate is present but no keywords are used in the document.',
           { ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2' }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -403,7 +403,7 @@ describe('document should have valid RFC2119 keywords', () => {
             lines: [{ line: 20, pos: 5 }]
           }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -476,7 +476,7 @@ describe('document should have valid RFC2119 keywords', () => {
         new ValidationWarning('MISSING_REQLEVEL_BOILERPLATE_REFERENCED', 'One or more BCP14 keywords are present but a BCP14 boilerplate is missing.', {
           ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2'
         }),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -591,7 +591,7 @@ describe('document should have valid RFC2119 keywords', () => {
           'The keyword NOT RECOMMENDED appears but not included in the BCP14 boilerplate.',
           { ref: 'https://www.rfc-editor.org/rfc/rfc7322.html#section-4.8.2' }
         ),
-        new ValidationWarning(
+        new ValidationError(
           'MISSING_RFC8174_REF',
           'RFC 2119 is referenced but RFC 8174 is not. BCP 14 should be cited as "BCP 14 [RFC2119] [RFC8174]".',
           { ref: 'https://www.rfc-editor.org/rfc/rfc8174.html#section-2' }
@@ -1003,6 +1003,17 @@ describe('document should have valid RFC2119 keywords', () => {
       set(doc, 'data.rfc.middle.t', 'Lorem ipsum SHALL lorem ipsum MUST NOT lorem RECOMMENDED.')
       await expect(validate2119Keywords(doc)).resolves.toContainError('MISSING_REQLEVEL_BOILERPLATE_REFERENCED', ValidationWarning)
       await expect(validate2119Keywords(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('MISSING_REQLEVEL_BOILERPLATE_REFERENCED', ValidationWarning)
+      await expect(validate2119Keywords(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
+    })
+    test('RFC 2119 cited without RFC 8174', async () => {
+      const doc = cloneDeep(baseXMLDoc)
+      doc.externalEntities = [{ name: 'RFC2119' }]
+      set(doc, 'data.rfc.middle.t', [
+        boilerplate,
+        { '#text': 'Lorem ipsum  lorem ipsum  lorem .', bcp14: ['SHALL', 'MUST NOT', 'RECOMMENDED'] }
+      ])
+      await expect(validate2119Keywords(doc, { mode: MODES.NORMAL })).resolves.toContainError('MISSING_RFC8174_REF', ValidationError)
+      await expect(validate2119Keywords(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('MISSING_RFC8174_REF', ValidationWarning)
       await expect(validate2119Keywords(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
     })
     test('boilerplate present but no keywords', async () => {
