@@ -140,17 +140,42 @@ describe('The document should not contain more than 50 lines with intra-line ext
 
     await expect(validateLineExtraSpacing(doc)).resolves.toHaveLength(0)
   })
-  test('more than 50 indents', async () => {
-    const doc = cloneDeep(baseTXTDoc)
+  test('more than 50 lines of justified paragraphs', async () => {
+    // A paragraph of RFC 831, which is justified throughout
+    const paragraph = [
+      '  During  several  previous  SATNET  meetings,  it  has   been',
+      '  observed  that  it  would  be  useful  for BBN to be able to',
+      '  access the European side of SATNET indirectly  via  the  VAN',
+      '  Gateway,  when  direct  SATNET  connectivity  has been lost.',
+      '  This short  paper  proposes  a  possible  approach  to  such',
+      '  "backup" access, using the source routing option of IP.',
+      ''
+    ].join('\n')
+    const doc = await parse(paragraph.repeat(11), 'rfc831.txt')
 
-    doc.data.possibleIssues.linesWithSpaces = [...Array(51)].map((item, index) => ({
-      line: index + 1,
-      pos: (index % 10) + 1
-    }))
-
-    await expect(validateLineExtraSpacing(doc, { mode: MODES.NORMAL })).resolves.toContainError('RAGGED_RIGHT', ValidationError)
+    const result = await validateLineExtraSpacing(doc, { mode: MODES.NORMAL })
+    expect(result).toContainError('RAGGED_RIGHT', ValidationError)
+    expect(result[0].lines).toHaveLength(55)
+    expect(result[0].lines[0]).toEqual({ line: 1, pos: 9 })
     await expect(validateLineExtraSpacing(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('RAGGED_RIGHT', ValidationWarning)
     await expect(validateLineExtraSpacing(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
+  })
+  test('columns aligned in a YANG tree are not justified text', async () => {
+    // As in draft-ietf-grow-bmp-yang-09
+    const tree = Array(60).fill('              +--rw name               string').join('\n')
+    const doc = await parse(`   Paragraph.\n\n${tree}\n`, 'draft-beep-boop-00.txt')
+
+    expect(doc.data.possibleIssues.linesWithSpaces).toHaveLength(60)
+    await expect(validateLineExtraSpacing(doc, { mode: MODES.NORMAL })).resolves.toHaveLength(0)
+  })
+  test('columns aligned in code are not justified text', async () => {
+    // As in draft-ietf-sshm-cert-01
+    const fields = ['string              key type', 'string              nonce']
+    const code = [...Array(60)].map((item, index) => `       ${fields[index % 2]}`).join('\n')
+    const doc = await parse(`   Paragraph.\n\n${code}\n`, 'draft-beep-boop-00.txt')
+
+    expect(doc.data.possibleIssues.linesWithSpaces).toHaveLength(60)
+    await expect(validateLineExtraSpacing(doc, { mode: MODES.NORMAL })).resolves.toHaveLength(0)
   })
 })
 
