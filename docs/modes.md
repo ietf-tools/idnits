@@ -298,7 +298,7 @@ For text documents, `SUBMISSION_TYPE_UNEXPECTED` and `DATATRACKER_STREAM_NOT_SET
 | `INVALID_REQLEVEL_KEYWORD` | Comment | Comment | — | XML | |
 | `INCORRECT_KEYWORD_SPELLING` | Comment | Comment | — | text | |
 | `MISSING_BCP14_TAGS` | Comment | Comment | — | XML | |
-| `INCORRECT_TERM_SPELLING` | Comment | Comment | — | both | RFC Editor terms list |
+| `INCORRECT_TERM_SPELLING` | Comment | Comment | — | both | RFC Editor terms list; not inside names, reference labels, URLs or identifiers, nor in XML `<artwork>` or `<sourcecode>` |
 
 ### Domain names and IP addresses
 
