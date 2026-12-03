@@ -1656,6 +1656,36 @@ describe('document should have valid term spelling', () => {
       doc.body = 'Online banking services have improved security.'
       await expect(validateTermsStyle(doc)).resolves.toHaveLength(0)
     })
+
+    test('terms inside draft names and reference labels are not flagged (issue #460)', async () => {
+      const doc = cloneDeep(baseTXTDoc)
+      doc.body = [
+        'Internet-Draft      draft-ietf-ipsecme-ikev2-reliable-transport-02',
+        '   [I-D.ietf-ipsecme-ikev2-reliable-transport] describes it.'
+      ].join('\n')
+      await expect(validateTermsStyle(doc)).resolves.toHaveLength(0)
+      await expect(validateTermsStyle(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toHaveLength(0)
+    })
+
+    test('terms inside identifiers and URLs are not flagged', async () => {
+      const doc = cloneDeep(baseTXTDoc)
+      doc.body = [
+        'ipsec-vpn, cca-realm-public-key, DIFFSERV-MIB and [L4S-DIFFSERV].',
+        'See https://example.com/ipsec/ and ipsec.example or ipsec_sa and x.public-key.'
+      ].join('\n')
+      await expect(validateTermsStyle(doc)).resolves.toHaveLength(0)
+    })
+
+    test('terms beside punctuation of the prose are still flagged', async () => {
+      const doc = cloneDeep(baseTXTDoc)
+      doc.body = [
+        'It uses ipsec, IPSec, e-mail: x and is on-line.',
+        'A public-key, ends the sentence with diffserv.'
+      ].join('\n')
+      const result = await validateTermsStyle(doc)
+      expect(result.map(r => r.message.match(/^"([^"]+)"/)[1])).toEqual(['ipsec', 'IPSec', 'e-mail', 'on-line', 'public-key', 'diffserv'])
+      await expect(validateTermsStyle(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toHaveLength(6)
+    })
   })
   describe('XML Document Type', () => {
     test('valid terms', async () => {
@@ -1717,6 +1747,14 @@ describe('document should have valid term spelling', () => {
       await expect(validateTermsStyle(doc)).resolves.toHaveLength(0)
     })
 
+    test('terms inside names are not flagged in XML, while prose is', async () => {
+      const doc = cloneDeep(baseXMLDoc)
+      set(doc, 'data.rfc.middle.t', 'See draft-ietf-ipsecme-ikev2-reliable-transport and DIFFSERV-MIB, then ipsec.')
+      const result = await validateTermsStyle(doc)
+      expect(result).toHaveLength(1)
+      expect(result[0].message).toMatch(/^"ipsec"/)
+    })
+
     test('invalid spelling in a section with sibling <t> elements', async () => {
       const doc = cloneDeep(baseXMLDoc)
       // Repeated <t> tags parse to an array of strings, not to separate keys.
@@ -1738,6 +1776,15 @@ describe('document should have valid term spelling', () => {
         return doc
       }
 
+      test('terms in sourcecode and artwork are not checked', async () => {
+        const doc = await parseXML({
+          middle: `<sourcecode type="yang">leaf e-mail { type string; } // ipsec time-stamp</sourcecode>
+            <artwork>+--------+   e-mail   +--------+</artwork>
+            <figure><artwork type="ascii-art">public-key on-line</artwork></figure>`
+        })
+        await expect(validateTermsStyle(doc)).resolves.toHaveLength(0)
+        await expect(validateTermsStyle(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toHaveLength(0)
+      })
       test('terms in a reference abstract are not checked', async () => {
         const doc = await parseXML({
           back: `<references><name>Normative References</name>
