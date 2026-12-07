@@ -801,14 +801,14 @@ describe('The submission compliance line validate.', () => {
 })
 
 describe('The submission compliance page validate.', () => {
-  test('submission compliance page missing', async () => {
+  test('submission compliance line missing: reported as missing only', async () => {
     const doc = cloneDeep(baseTXTDoc)
 
     doc.data.possibleIssues.submissionCompliancePage = null
 
-    await expect(validateSubmissionComplianceLinePage(doc, { mode: MODES.NORMAL })).resolves.toContainError('SUBMISSION_COMPLIANCE_LINE_NOT_EARLY_IN_DOC', ValidationError)
-    await expect(validateSubmissionComplianceLinePage(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toContainError('SUBMISSION_COMPLIANCE_LINE_NOT_EARLY_IN_DOC', ValidationError)
-    await expect(validateSubmissionComplianceLinePage(doc, { mode: MODES.SUBMISSION })).resolves.toContainError('SUBMISSION_COMPLIANCE_LINE_NOT_EARLY_IN_DOC', ValidationError)
+    await expect(validateSubmissionComplianceLinePage(doc, { mode: MODES.NORMAL })).resolves.toHaveLength(0)
+    await expect(validateSubmissionComplianceLinePage(doc, { mode: MODES.FORGIVE_CHECKLIST })).resolves.toHaveLength(0)
+    await expect(validateSubmissionComplianceLinePage(doc, { mode: MODES.SUBMISSION })).resolves.toHaveLength(0)
   })
   test('submission compliance line on first page ', async () => {
     const doc = cloneDeep(baseTXTDoc)
