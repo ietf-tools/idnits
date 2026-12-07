@@ -294,7 +294,7 @@ For text documents, `SUBMISSION_TYPE_UNEXPECTED` and `DATATRACKER_STREAM_NOT_SET
 | `MISSING_REQLEVEL_REF` | Error | Error | — | XML | |
 | `BCP14_CITED_INSTEAD_OF_RFCS` | Warning | Warning | — | both | |
 | `MISSING_RFC2119_REF` | Warning | Warning | — | both | |
-| `MISSING_RFC8174_REF` | Warning | Warning | — | both | |
+| `MISSING_RFC8174_REF` | Error | Warning | — | both | RFC 2119 cited without RFC 8174 |
 | `INVALID_REQLEVEL_KEYWORD` | Comment | Comment | — | XML | |
 | `INCORRECT_KEYWORD_SPELLING` | Comment | Comment | — | text | |
 | `MISSING_BCP14_TAGS` | Comment | Comment | — | XML | |
