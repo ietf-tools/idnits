@@ -172,16 +172,16 @@ describe('A possible code comment is detected outside of a marked code block', (
       <CODE BEGINS>
       ...
       <CODE ENDS>
-      # This is a possible code comment
-      /* This is another possible code comment */
+      /* This is a possible code comment */
+      x = 1; /* This is another possible code comment */
     `
 
     const result = await parse(txt, 'txt')
     expect(result.data.possibleIssues.inlineCode).toHaveLength(2)
     expect(result.data.possibleIssues.inlineCode).toEqual(expect.arrayContaining([
-      // (at the comment marker, after the indentation before a "#")
+      // (at the comment marker)
       expect.objectContaining({ line: 42, pos: 7 }),
-      expect.objectContaining({ line: 43, pos: 7 })
+      expect.objectContaining({ line: 43, pos: 14 })
     ]))
   })
 
@@ -192,7 +192,7 @@ describe('A possible code comment is detected outside of a marked code block', (
       ${abstractTXTBlock}
       ${introductionTXTBlock}
       <CODE BEGINS>
-      # Comment inside code block
+      /* Comment inside code block */
       <CODE ENDS>
     `
 
@@ -206,8 +206,8 @@ describe('A possible code comment is detected outside of a marked code block', (
       ${tableOfContentsTXTBlock}
       ${abstractTXTBlock}
       ${introductionTXTBlock}
-      # First possible code comment
-      # Second possible code comment
+      /* First possible code comment */
+      /* Second possible code comment */
     `
 
     const result = await parse(txt, 'txt')
@@ -238,21 +238,90 @@ describe('A possible code comment is detected outside of a marked code block', (
     expect(result.data.possibleIssues.inlineCode).toHaveLength(0)
   })
 
-  test('An RFC 8792 two-backslash folding header is not a code comment, other "#" lines still are', async () => {
+  test('An RFC 8792 two-backslash folding header is not a code comment, other comments still are', async () => {
     const txt = `
       ${metaTXTBlock}
       ${tableOfContentsTXTBlock}
       ${abstractTXTBlock}
       ${introductionTXTBlock}
-   # NOTE: '\\\\' line wrapping per RFC 8792
+   /* NOTE: '\\\\' line wrapping per RFC 8792 */
 
-   # This is a possible code comment
+   /* This is a possible code comment */
     `
 
     const result = await parse(txt, 'txt')
     expect(result.data.possibleIssues.inlineCode).toEqual([
-      expect.objectContaining({ line: lineNumber(txt, '# This is a possible code comment'), pos: 4 })
+      expect.objectContaining({ line: lineNumber(txt, '/* This is a possible code comment */'), pos: 4 })
     ])
+  })
+
+  test('A C-style comment after code on the line is a code comment', async () => {
+    // From draft-davis-pool-03 and draft-surampudi-wtx1-01
+    const txt = `
+      ${metaTXTBlock}
+      ${tableOfContentsTXTBlock}
+      ${abstractTXTBlock}
+      ${introductionTXTBlock}
+       uint64_t rtt_ns;         /* round-trip time, nanoseconds     */
+     } catch (e) { /* fail open: SDK falls back to hash */ }
+    `
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.possibleIssues.inlineCode).toEqual([
+      expect.objectContaining({ line: lineNumber(txt, 'uint64_t rtt_ns;'), pos: 33 }),
+      expect.objectContaining({ line: lineNumber(txt, '} catch (e)'), pos: 20 })
+    ])
+  })
+
+  test('A line holding only "/*" or "/**" opens a block comment', async () => {
+    // From draft-robert-mls-slim-01 and RFC 2759
+    const txt = `
+      ${metaTXTBlock}
+      ${tableOfContentsTXTBlock}
+      ${abstractTXTBlock}
+      ${introductionTXTBlock}
+   /*
+     For key_package leaves, this is a SignatureRef to the batch signature.
+   */
+      /**
+       * SHAInit(), SHAUpdate() and SHAFinal() functions
+       */
+    `
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.possibleIssues.inlineCode).toEqual([
+      expect.objectContaining({ line: lineNumber(txt, '   /*'), pos: 4 }),
+      expect.objectContaining({ line: lineNumber(txt, '      /**'), pos: 7 })
+    ])
+  })
+
+  test('Lines starting with "#" or "//", glob paths, media ranges and URLs are not code comments', async () => {
+    // From draft-rehfeld-apix-quality-00, draft-amalj-sustain-shape-03, draft-gutmann-pkcs15-05,
+    // draft-aegisfs-secdispatch-rats-01, draft-liu-oauth-chain-delegation-00, RFC 9110,
+    // draft-httpauth-payment-01 and draft-ietf-cbor-edn-literals-28
+    const txt = `
+      ${metaTXTBlock}
+      ${tableOfContentsTXTBlock}
+      ${abstractTXTBlock}
+      ${introductionTXTBlock}
+   ## Motivation: The Quality Gap
+         |  #####  |
+   #15 standard, there are no security considerations
+   Files under /usr/* are read-only.
+     on_object = "active/*"
+   *  *wit://*: The WIT URI scheme
+   See https://example.com/ for details.
+   Accept: text/*, text/plain, */*
+   Accept-Payment: tempo/*, solana/*;q=0.6, */session;q=0.3
+   comments ("/*" and "*/" delimiters).
+   // TODO: expand this section
+   //           Optional TLVs           //
+   Files under /usr/*
+   */
+    `
+
+    const result = await parse(txt, 'txt')
+    expect(result.data.possibleIssues.inlineCode).toHaveLength(0)
   })
 })
 
